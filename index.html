@@ -6,38 +6,105 @@
 <title>Night Guard - 7 Nights</title>
 <style>
 * { box-sizing: border-box; }
-body { background: #0a0a0f; color: #e5e7eb; font-family: 'Courier New', monospace; margin: 0; padding: 12px; }
-#game { max-width: 900px; margin: 0 auto; }
+body { background: #05060a; color: #e5e7eb; font-family: 'Courier New', monospace; margin: 0; padding: 12px; }
+#game { max-width: 940px; margin: 0 auto; }
 .hidden { display: none !important; }
-h1 { letter-spacing: 6px; color: #f59e0b; }
+h1 { letter-spacing: 6px; color: #f59e0b; text-shadow: 0 0 18px rgba(245,158,11,.4); }
 button { font-family: inherit; background: #1f2937; color: #e5e7eb; border: 1px solid #374151; padding: 8px 12px; margin: 4px; cursor: pointer; border-radius: 4px; }
 button:hover:not(:disabled) { background: #374151; }
 button:disabled { opacity: .35; cursor: not-allowed; }
 
-#hud { display: flex; justify-content: space-between; font-size: 20px; padding: 10px; background: #111827; border: 1px solid #374151; }
-#hud-power.low { color: #ef4444; }
+#hud { display: flex; justify-content: space-between; font-size: 20px; padding: 10px 16px; background: linear-gradient(#1f2937, #111827); border: 1px solid #374151; border-radius: 6px; }
+#hud-power.low { color: #ef4444; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .4; } }
 
-#office-view { display: grid; grid-template-columns: 180px 1fr 180px; gap: 10px; margin-top: 10px; }
+/* ============ OFFICE ============ */
+#office-view { display: grid; grid-template-columns: 190px 1fr 190px; gap: 10px; margin-top: 10px; }
 .side { display: flex; flex-direction: column; gap: 10px; }
-.panel { position: relative; background: #11141c; border: 1px solid #374151; border-radius: 6px; min-height: 160px; padding: 8px; }
-#office-panel { min-height: 320px; display: flex; align-items: center; justify-content: center; }
-.panel-label { position: absolute; top: 6px; left: 8px; font-size: 11px; color: #6b7280; }
+.panel { position: relative; background: #11141c; border: 1px solid #374151; border-radius: 6px; min-height: 170px; padding: 8px; }
+.panel-label { position: absolute; top: 6px; left: 8px; font-size: 11px; color: #9ca3af; z-index: 4; letter-spacing: 1px; }
 .slot { display: flex; align-items: center; justify-content: center; min-height: 80px; height: 100%; gap: 6px; }
-#office-slot { min-height: 200px; }
-.slot.door-slot { position: absolute; top: 40px; bottom: 10px; width: 56px; height: auto; min-height: 0; z-index: 2; }
-.door-slot.left { left: 6px; }
-.door-slot.right { right: 6px; }
-.door-slab { position: absolute; top: 0; bottom: 0; width: 0; background: #374151; transition: width .15s; z-index: 1; }
+
+/* vents with metal grills */
+.vent-panel { overflow: hidden; background: linear-gradient(#151a26, #0d1119); border: 2px solid #2b3444; }
+.vent-grill { position: absolute; inset: 24px 8px 8px; pointer-events: none; z-index: 3;
+  background: repeating-linear-gradient(0deg, #4b5563 0 4px, #11161f 4px 11px);
+  border: 2px solid #374151; border-radius: 4px; opacity: .9;
+  box-shadow: inset 0 0 10px #000; }
+.vent-panel .slot { position: relative; z-index: 2; padding-top: 22px; }
+
+.door-btn { width: 100%; font-weight: bold; letter-spacing: 1px; }
+.door-btn:hover { background: #374151; }
+
+#office-panel { min-height: 360px; display: flex; align-items: center; justify-content: center;
+  border: 3px solid #3a2c1c;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 220, 150, .14), transparent 55%),
+    repeating-linear-gradient(90deg, #2b2117 0 28px, #241b12 28px 56px); }
+#office-panel::before { /* baseboard */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 66px; height: 10px;
+  background: linear-gradient(#1c140c, #120c07); z-index: 1; }
+
+/* door frames + slabs */
+.door-slab { position: absolute; top: 0; bottom: 66px; width: 0; overflow: hidden; z-index: 1;
+  background: linear-gradient(90deg, #4b5563, #2b3444 50%, #4b5563);
+  border: 1px solid #1f2937; transition: width .15s;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.6); }
+.door-slab.closed { width: 60px; }
+.door-slab::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #e5e7eb, #6b7280); }
 .door-slab.left { left: 0; }
+.door-slab.left::after { right: 7px; }
 .door-slab.right { right: 0; }
-.door-slab.closed { width: 26px; }
-.door-btn { width: 100%; }
-#cams-btn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); }
+.door-slab.right::after { left: 7px; }
+.slot.door-slot { position: absolute; top: 34px; bottom: 80px; width: 66px; height: auto; min-height: 0; z-index: 2; }
+.door-slot.left { left: 4px; }
+.door-slot.right { right: 4px; }
 
-#status { margin-top: 10px; min-height: 70px; background: #11141c; border: 1px solid #374151; padding: 6px 10px; font-size: 13px; }
+#office-slot { min-height: 200px; z-index: 2; padding-bottom: 70px; }
 
-/* shapes */
-.shape { width: 64px; height: 64px; margin: 6px; position: relative; }
+/* wall decor */
+.poster { position: absolute; top: 16px; right: 78px; width: 66px; height: 88px; pointer-events: none; z-index: 1;
+  background: linear-gradient(#d6c9a8, #b3a17e); color: #3f2d16; font-size: 9px; font-weight: bold;
+  text-align: center; padding: 8px 4px; border: 2px solid #6b5636; transform: rotate(2deg);
+  box-shadow: 3px 3px 8px rgba(0,0,0,.5); line-height: 1.5; }
+.wall-clock { position: absolute; top: 16px; left: 78px; width: 40px; height: 40px; border-radius: 50%; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 35% 35%, #e5e7eb, #9ca3af); border: 3px solid #374151;
+  box-shadow: 2px 2px 6px rgba(0,0,0,.5); }
+.wall-clock::before { content: ''; position: absolute; left: 50%; top: 6px; width: 2px; height: 13px; background: #111; transform: translateX(-50%); }
+.wall-clock::after { content: ''; position: absolute; left: 50%; top: 50%; width: 2px; height: 11px; background: #111; transform: translateX(-50%) rotate(120deg); transform-origin: top; }
+
+/* desk with CRT camera monitor */
+.desk { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; z-index: 3;
+  background: linear-gradient(#4a3420, #2e1f10); border-top: 3px solid #5d4326;
+  box-shadow: 0 -6px 14px rgba(0,0,0,.5); }
+#cams-btn { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+  background: #020617; color: #4ade80; border: 2px solid #4b5563; border-radius: 6px;
+  font-size: 13px; padding: 10px 20px; margin: 0; letter-spacing: 1px;
+  text-shadow: 0 0 6px #4ade80;
+  box-shadow: 0 0 14px rgba(74,222,128,.25), inset 0 0 14px rgba(74,222,128,.08); }
+#cams-btn:hover { background: #0a1428; }
+
+/* ============ CAMERAS ============ */
+#cam-view { margin-top: 10px; text-align: center; }
+.monitor { position: relative; background: #020617; border: 10px solid #1f2937; border-radius: 10px;
+  padding: 20px; min-height: 280px; box-shadow: inset 0 0 50px #000, 0 4px 18px rgba(0,0,0,.6); }
+.monitor::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 4px;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px); }
+.rec { position: absolute; top: 10px; right: 16px; color: #ef4444; font-size: 12px; z-index: 2; animation: blink 1.2s infinite; }
+#cam-label { color: #4ade80; font-size: 18px; margin-bottom: 10px; text-shadow: 0 0 8px #4ade80; }
+#cam-slot { min-height: 170px; position: relative; z-index: 1; }
+#cam-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0; }
+#cam-buttons button { margin: 0; font-size: 12px; padding: 6px 4px; }
+#cam-buttons button.active { background: #4ade80; color: #000; font-weight: bold; }
+.cam-actions button { font-size: 15px; }
+#sound-btn { background: #164e63; border-color: #0e7490; }
+#shock-btn { background: #713f12; border-color: #a16207; }
+
+/* ============ STATUS / SHAPES ============ */
+#status { margin-top: 10px; min-height: 70px; background: #11141c; border: 1px solid #374151; padding: 6px 10px; font-size: 13px; border-radius: 6px; }
+
+.shape { width: 64px; height: 64px; margin: 6px; position: relative; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
 .shape.triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .shape.pentagon { clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%); }
 .shape.circle { border-radius: 50%; }
@@ -45,21 +112,12 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 .shape.rectangle { width: 84px; height: 52px; border-radius: 4px; }
 .shape.golden { background: linear-gradient(135deg, #fde68a, #f59e0b, #b45309) !important; box-shadow: 0 0 18px #f59e0b; }
 .shape.clickable { cursor: pointer; }
+.shape.clickable:hover { filter: drop-shadow(0 0 10px #fff); }
 .door-slot .shape { width: 44px; height: 44px; }
 .door-slot .shape.rectangle { width: 52px; height: 34px; }
-.badge { position: absolute; top: -6px; right: -6px; background: #000; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 12px; }
+.badge { position: absolute; top: -6px; right: -6px; background: #000; color: #fff; border-radius: 10px; padding: 0 6px; font-size: 12px; z-index: 5; }
 
-/* cameras */
-#cam-view { margin-top: 10px; text-align: center; }
-.monitor { position: relative; background: #020617; border: 2px solid #374151; border-radius: 6px; padding: 20px; min-height: 260px; }
-#cam-label { color: #4ade80; font-size: 18px; margin-bottom: 10px; text-shadow: 0 0 8px #4ade80; }
-#cam-slot { min-height: 160px; }
-#cam-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0; }
-#cam-buttons button { margin: 0; font-size: 12px; padding: 6px 4px; }
-#cam-buttons button.active { background: #4ade80; color: #000; }
-.cam-actions button { font-size: 15px; }
-
-/* overlays */
+/* ============ OVERLAYS ============ */
 #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: flex; align-items: center; justify-content: center; z-index: 10; }
 #overlay-box { text-align: center; max-width: 520px; padding: 20px; }
 #overlay-title { color: #f59e0b; }
@@ -73,7 +131,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 }
 #night-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 420px; margin: 16px auto; }
 #night-buttons button { margin: 0; }
-.help { text-align: left; max-width: 560px; margin: 0 auto; font-size: 13px; line-height: 1.6; color: #9ca3af; }
+.help { text-align: left; max-width: 580px; margin: 0 auto; font-size: 13px; line-height: 1.6; color: #9ca3af; }
 </style>
 </head>
 <body>
@@ -86,7 +144,8 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 
   <div id="menu" class="screen">
     <h1>NIGHT GUARD</h1>
-    <p>Survive 7 nights until 6 AM. They only move when you are not looking.</p>
+    <p>Survive 7 nights until 6 AM. They only move when you are not looking.<br>
+    Every night is faster - and later they come in <b>groups</b>!</p>
     <div id="night-buttons"></div>
     <div class="help">
       <p><b>How to play</b></p>
@@ -98,15 +157,16 @@ button:disabled { opacity: .35; cursor: not-allowed; }
         W.A. (green pentagon): generator - view cam 4 and press Shock.<br>
         Golden Rectangle: does all of the above, plus appears in your office - click him 10 times.
       </p>
-      <p>Doors, cameras and lights use power. Watch the meter!</p>
+      <p>Doors, cameras and lights use power. Watch the meter! Multiple animatronics can appear at once - handle them fast.</p>
     </div>
   </div>
 
   <main id="table" class="hidden">
     <section id="office-view">
       <div class="side">
-        <div class="panel">
+        <div class="panel vent-panel">
           <span class="panel-label">LEFT VENT</span>
+          <div class="vent-grill"></div>
           <div class="slot" id="left-vent-slot"></div>
         </div>
         <button id="left-door-btn" class="door-btn">LEFT DOOR: OPEN</button>
@@ -114,17 +174,22 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 
       <div class="panel" id="office-panel">
         <span class="panel-label">OFFICE</span>
-        <div class="slot door-slot left" id="left-door-slot"></div>
-        <div class="slot door-slot right" id="right-door-slot"></div>
+        <div class="wall-clock"></div>
+        <div class="poster">NIGHT<br>SHIFT<br>RULES</div>
         <div class="door-slab left" id="left-slab"></div>
         <div class="door-slab right" id="right-slab"></div>
+        <div class="slot door-slot left" id="left-door-slot"></div>
+        <div class="slot door-slot right" id="right-door-slot"></div>
         <div class="slot" id="office-slot"></div>
-        <button id="cams-btn">View Cameras</button>
+        <div class="desk">
+          <button id="cams-btn">VIEW CAMERAS</button>
+        </div>
       </div>
 
       <div class="side">
-        <div class="panel">
+        <div class="panel vent-panel">
           <span class="panel-label">RIGHT VENT</span>
+          <div class="vent-grill"></div>
           <div class="slot" id="right-vent-slot"></div>
         </div>
         <button id="right-door-btn" class="door-btn">RIGHT DOOR: OPEN</button>
@@ -133,6 +198,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 
     <section id="cam-view" class="hidden">
       <div class="monitor">
+        <div class="rec">&#9679; REC</div>
         <div id="cam-label"></div>
         <div class="slot" id="cam-slot"></div>
       </div>
@@ -181,14 +247,16 @@ const DEFS = {
   goldenOffice: { name: 'Golden Rectangle', shape: 'rectangle', color: '#f59e0b', location: 'office', needs: 10, hint: 'Click him 10 times!' },
 };
 
+/* Difficulty ramps every night: shorter spawn intervals, shorter response
+   windows, and larger groups of animatronics appearing at the same time. */
 const NIGHTS = {
-  1: { pool: ['bobby'],                                            interval: [14, 18], window: 10 },
-  2: { pool: ['bobby', 'susie'],                                   interval: [12, 16], window: 9 },
-  3: { pool: ['bobby', 'susie', 'count'],                          interval: [11, 15], window: 9 },
-  4: { pool: ['bobby', 'susie', 'count', 'brown'],                 interval: [10, 14], window: 8 },
-  5: { pool: ['bobby', 'susie', 'count', 'brown', 'wa'],           interval: [9, 13],  window: 8 },
-  6: { pool: ['bobby', 'susie', 'count', 'brown', 'wa', 'golden'], interval: [9, 13],  window: 7 },
-  7: { pool: ['bobby', 'susie', 'count', 'brown', 'wa', 'golden'], interval: [7, 11],  window: 6 },
+  1: { pool: ['bobby'],                                            interval: [13, 17], window: 10, waveMax: 1, pairChance: 0,    tripleChance: 0 },
+  2: { pool: ['bobby', 'susie'],                                   interval: [11, 15], window: 9,  waveMax: 1, pairChance: 0,    tripleChance: 0 },
+  3: { pool: ['bobby', 'susie', 'count'],                          interval: [10, 14], window: 8,  waveMax: 2, pairChance: 0.25, tripleChance: 0 },
+  4: { pool: ['bobby', 'susie', 'count', 'brown'],                 interval: [9, 13],  window: 8,  waveMax: 2, pairChance: 0.40, tripleChance: 0 },
+  5: { pool: ['bobby', 'susie', 'count', 'brown', 'wa'],           interval: [8, 12],  window: 7,  waveMax: 2, pairChance: 0.50, tripleChance: 0 },
+  6: { pool: ['bobby', 'susie', 'count', 'brown', 'wa', 'golden'], interval: [7, 11],  window: 6,  waveMax: 3, pairChance: 0.45, tripleChance: 0.15 },
+  7: { pool: ['bobby', 'susie', 'count', 'brown', 'wa', 'golden'], interval: [6, 9],   window: 5,  waveMax: 3, pairChance: 0.40, tripleChance: 0.35 },
 };
 
 let state = null;
@@ -264,33 +332,64 @@ function tick() {
   if (state.elapsed >= NIGHT_LENGTH) return nightComplete();
 
   if (now >= state.nextSpawn) {
+    spawnWave();
     const cfg = NIGHTS[state.night];
-    spawn(rand(cfg.pool));
     state.nextSpawn = now + randInt(cfg.interval[0], cfg.interval[1]) * 1000;
   }
   updateHud();
 }
 
-function spawn(key) {
+function makeThreat(key) {
   let base = key, golden = false;
   if (key === 'golden') {
     golden = true;
     base = rand(['bobby', 'susie', 'count', 'brown', 'wa', 'goldenOffice']);
   }
   const d = DEFS[base];
-  const t = {
+  return {
     base, golden,
     name: golden ? 'Golden Rectangle' : d.name,
     shape: golden ? 'rectangle' : d.shape,
     color: golden ? '#f59e0b' : d.color,
     location: d.location,
     needs: d.needs, clicks: 0,
+    message: (golden ? 'Golden Rectangle appears! ' : d.name + ' is here! ') + d.hint,
     expires: Date.now() + NIGHTS[state.night].window * 1000,
   };
+}
+
+function spawn(key) {
+  const t = makeThreat(key);
   state.threats.push(t);
-  log((golden ? 'Golden Rectangle appears! ' : d.name + ' is here! ') + d.hint);
+  log(t.message);
   sting();
   render();
+  return t;
+}
+
+/* Spawns a group of 1-3 animatronics at once, always in different locations. */
+function spawnWave() {
+  const cfg = NIGHTS[state.night];
+  const roll = Math.random();
+  let size = 1;
+  if (roll < cfg.tripleChance) size = 3;
+  else if (roll < cfg.tripleChance + cfg.pairChance) size = 2;
+  size = Math.min(size, cfg.waveMax, cfg.pool.length);
+
+  const pool = [...cfg.pool];
+  const used = new Set();
+  let spawned = 0;
+  for (let i = 0; i < size; i++) {
+    const key = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+    const t = makeThreat(key);
+    if (used.has(t.location)) continue;
+    used.add(t.location);
+    state.threats.push(t);
+    log(t.message);
+    spawned++;
+  }
+  if (spawned > 0) { sting(); render(); }
+  return spawned;
 }
 
 function repel(t, msg) {
