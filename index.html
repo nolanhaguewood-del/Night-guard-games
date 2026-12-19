@@ -164,7 +164,7 @@ button:disabled { opacity: .35; cursor: not-allowed; }
 <script>
 'use strict';
 
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id.replace(/^#/, ''));
 const rand = a => a[Math.floor(Math.random() * a.length)];
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
