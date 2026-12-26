@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bunny & Runner Adventure</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a2e;
+    color: #fff;
+    font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 10px;
+  }
+  h1 { color: #c084fc; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
+  #game-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #game-area {
+    position: relative;
+    border: 3px solid #c084fc;
+    border-radius: 10px;
+    background: #2d2d44;
+    box-shadow: 0 0 20px rgba(192,132,252,0.5);
+  }
+  canvas { display: block; border-radius: 8px; }
+  #sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 200px;
+  }
+  .char-panel {
+    background: #2d2d44;
+    border: 2px solid #444;
+    border-radius: 10px;
+    padding: 12px;
+    transition: all 0.3s;
+  }
+  .char-panel.active {
+    border-color: #c084fc;
+    box-shadow: 0 0 15px rgba(192,132,252,0.6);
+  }
+  .char-panel h3 { margin-bottom: 8px; }
+  .char-panel.purple h3 { color: #c084fc; }
+  .char-panel.brown h3 { color: #d4a373; }
+  .hp-bar {
+    width: 100%;
+    height: 20px;
+    background: #333;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 5px 0;
+  }
+  .hp-fill {
+    height: 100%;
+    transition: width 0.3s;
+    border-radius: 10px;
+  }
+  .hp-fill.purple { background: linear-gradient(90deg, #a855f7, #c084fc); }
+  .hp-fill.brown { background: linear-gradient(90deg, #a16207, #d4a373); }
+  .ability {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 5px;
+  }
+  #message-box {
+    background: #2d2d44;
+    border: 2px solid #c084fc;
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 15px;
+    max-width: 600px;
+    min-height: 60px;
+    text-align: center;
+  }
+  #controls {
+    margin-top: 10px;
+    font-size: 14px;
+    color: #888;
+    text-align: center;
+  }
+  kbd {
+    background: #444;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+  }
+  #game-over, #win-screen {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    z-index: 10;
+  }
+  #game-over h2 { color: #ef4444; font-size: 36px; margin-bottom: 15px; }
+  #win-screen h2 { color: #4ade80; font-size: 36px; margin-bottom: 15px; }
+  button {
+    background: #c084fc;
+    color: #1a1a2e;
+    border: none;
+    padding: 12px 24px;
+    font-size: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    margin-top: 10px;
+  }
+  button:hover { background: #a855f7; }
+</style>
+</head>
+<body>
+<h1>🐰 Bunny & Runner Adventure 🗡️</h1>
+
+<div id="game-container">
+  <div id="game-area">
+    <canvas id="game" width="800" height="600"></canvas>
+    <div id="game-over">
+      <h2>Game Over!</h2>
+      <p>Both heroes have fallen...</p>
+      <button onclick="resetGame()">Try Again</button>
+    </div>
+    <div id="win-screen">
+      <h2>Victory!</h2>
+      <p>You saved the kingdom! 🎉</p>
+      <button onclick="resetGame()">Play Again</button>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="char-panel purple active" id="panel-p0">
+      <h3>💜 Luna the Bunny</h3>
+      <div class="hp-bar"><div class="hp-fill purple" id="hp-p0" style="width:100%"></div></div>
+      <div class="ability">Ability: Shadow Dash (fast & agile)</div>
+    </div>
+    <div class="char-panel brown" id="panel-p1">
+      <h3>🤎 Rowan the Runner</h3>
+      <div class="hp-bar"><div class="hp-fill brown" id="hp-p1" style="width:100%"></div></div>
+      <div class="ability">Ability: Power Strike (heavy damage)</div>
+    </div>
+    <div class="char-panel" id="enemy-panel" style="display:none">
+      <h3 style="color:#ef4444">👹 Shadow Beast</h3>
+      <div class="hp-bar"><div class="hp-fill" id="hp-enemy" style="width:100%;background:linear-gradient(90deg,#dc2626,#ef4444)"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="message-box">Use WASD/Arrows to move • Press <kbd>Space</kbd> to attack • Press <kbd>Tab</kbd> or <kbd>Q</kbd> to switch characters</div>
+<div id="controls">
+  <kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &nbsp;•&nbsp; <kbd>Space</kbd> Attack &nbsp;•&nbsp; <kbd>Tab</kbd>/<kbd>Q</kbd> Switch Character
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === 'Tab' || e.key.toLowerCase() === 'q') {
+    e.preventDefault();
+    switchCharacter();
+  }
+  if (e.key === ' ') e.preventDefault();
+});
+document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+// Game state
+const state = {
+  playerIndex: 0,
+  players: [
+    { x: 100, y: 300, hp: 100, maxHp: 100, speed: 4, damage: 15, color: '#c084fc', name: 'Luna', radius: 20, attackCooldown: 0, facing: 1 },
+    { x: 100, y: 300, hp: 100, maxHp: 100, speed: 3, damage: 25, color: '#d4a373', name: 'Rowan', radius: 20, attackCooldown: 0, facing: 1 }
+  ],
+  enemies: [],
+  projectiles: [],
+  enemyProjectiles: [],
+  particles: [],
+  wave: 0,
+  waveTimer: 0,
+  gameOver: false,
+  won: false,
+  message: 'Defeat all waves of Shadow Beasts!',
+  messageTimer: 3000,
+  bossSpawned: false
+};
+
+function switchCharacter() {
+  if (state.gameOver || state.won) return;
+  const old = state.players[state.playerIndex];
+  const next = 1 - state.playerIndex;
+  const np = state.players[next];
+  // Swap positions
+  np.x = old.x;
+  np.y = old.y;
+  state.playerIndex = next;
+  updatePanels();
+  say(`${np.name} takes the lead!`, 1500);
+  // Small swap effect
+  for (let i = 0; i < 20; i++) {
+    state.particles.push({
+      x: np.x, y: np.y,
+      vx: (Math.random()-0.5)*4, vy: (Math.random()-0.5)*4,
+      life: 30, color: np.color, size: 3
+    });
+  }
+}
+
+function say(msg, duration = 2000) {
+  state.message = msg;
+  state.messageTimer = duration;
+  document.getElementById('message-box').textContent = msg;
+}
+
+function updatePanels() {
+  document.getElementById('panel-p0').classList.toggle('active', state.playerIndex === 0);
+  document.getElementById('panel-p1').classList.toggle('active', state.playerIndex === 1);
+}
+
+function updateHP() {
+  state.players.forEach((p, i) => {
+    document.getElementById('hp-p' + i).style.width = (p.hp / p.maxHp * 100) + '%';
+  });
+  const enemyPanel = document.getElementById('enemy-panel');
+  const boss = state.enemies.find(e => e.isBoss);
+  if (boss) {
+    enemyPanel.style.display = 'block';
+    document.getElementById('hp-enemy').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
+  } else {
+    enemyPanel.style.display = 'none';
+  }
+}
+
+function spawnWave() {
+  state.wave++;
+  if (state.wave > 5 && !state.bossSpawned) {
+    spawnBoss();
+    return;
+  }
+  const count = state.wave + 2;
+  for (let i = 0; i < count; i++) {
+    const side = Math.floor(Math.random() * 4);
+    let x, y;
+    if (side === 0) { x = Math.random() * 800; y = -30; }
+    else if (side === 1) { x = 830; y = Math.random() * 600; }
+    else if (side === 2) { x = Math.random() * 800; y = 630; }
+    else { x = -30; y = Math.random() * 600; }
+    state.enemies.push({
+      x, y, hp: 30 + state.wave * 10, maxHp: 30 + state.wave * 10,
+      speed: 1 + state.wave * 0.3, damage: 8 + state.wave * 2,
+      radius: 18, color: '#ef4444', attackCooldown: 0, isBoss: false
+    });
+  }
+  say(`Wave ${state.wave} incoming!`, 2000);
+}
+
+function spawnBoss() {
+  state.bossSpawned = true;
+  state.enemies.push({
+    x: 400, y: -50, hp: 500, maxHp: 500,
+    speed: 1.5, damage: 20, radius: 40, color: '#7f1d1d',
+    attackCooldown: 0, isBoss: true, shootTimer: 0
+  });
+  say('👹 The Shadow Beast appears!', 3000);
+}
+
+function resetGame() {
+  state.playerIndex = 0;
+  state.players = [
+    { x: 100, y: 300, hp: 100, maxHp: 100, speed: 4, damage: 15, color: '#c084fc', name: 'Luna', radius: 20, attackCooldown: 0, facing: 1 },
+    { x: 100, y: 300, hp: 100, maxHp: 100, speed: 3, damage: 25, color: '#d4a373', name: 'Rowan', radius: 20, attackCooldown: 0, facing: 1 }
+  ];
+  state.enemies = [];
+  state.projectiles = [];
+  state.enemyProjectiles = [];
+  state.particles = [];
+  state.wave = 0;
+  state.waveTimer = 120;
+  state.gameOver = false;
+  state.won = false;
+  state.bossSpawned = false;
+  document.getElementById('game-over').style.display = 'none';
+  document.getElementById('win-screen').style.display = 'none';
+  updatePanels();
+  updateHP();
+  say('Defeat all waves of Shadow Beasts!', 3000);
+}
+
+function shootProjectile(x, y, targetX, targetY, color, damage, friendly) {
+  const angle = Math.atan2(targetY - y, targetX - x);
+  state.projectiles.push({
+    x, y,
+    vx: Math.cos(angle) * 8,
+    vy: Math.sin(angle) * 8,
+    color, damage, friendly, life: 60, radius: 6
+  });
+}
+
+function enemyShoot(x, y, targetX, targetY, damage) {
+  const angle = Math.atan2(targetY - y, targetX - x);
+  state.enemyProjectiles.push({
+    x, y,
+    vx: Math.cos(angle) * 4,
+    vy: Math.sin(angle) * 4,
+    damage, life: 120, radius: 8
+  });
+}
+
+function update() {
+  if (state.gameOver || state.won) return;
+
+  const p = state.players[state.playerIndex];
+
+  // Player movement
+  let dx = 0, dy = 0;
+  if (keys['w'] || keys['arrowup']) dy -= 1;
+  if (keys['s'] || keys['arrowdown']) dy += 1;
+  if (keys['a'] || keys['arrowleft']) { dx -= 1; p.facing = -1; }
+  if (keys['d'] || keys['arrowright']) { dx += 1; p.facing = 1; }
+  if (dx && dy) { dx *= 0.707; dy *= 0.707; }
+  p.x = Math.max(p.radius, Math.min(800 - p.radius, p.x + dx * p.speed));
+  p.y = Math.max(p.radius, Math.min(600 - p.radius, p.y + dy * p.speed));
+
+  // Attack
+  if (p.attackCooldown > 0) p.attackCooldown--;
+  if (keys[' '] && p.attackCooldown <= 0) {
+    p.attackCooldown = 20;
+    // Melee slash in facing direction
+    const reach = 60;
+    const ax = p.x + p.facing * reach * 0.5;
+    state.enemies.forEach(e => {
+      const dist = Math.hypot(e.x - ax, e.y - p.y);
+      if (dist < reach + e.radius) {
+        e.hp -= p.damage;
+        for (let i = 0; i < 10; i++) {
+          state.particles.push({
+            x: e.x, y: e.y,
+            vx: (Math.random()-0.5)*6, vy: (Math.random()-0.5)*6,
+            life: 20, color: '#fff', size: 3
+          });
+        }
+      }
+    });
+    // Visual slash
+    for (let i = 0; i < 15; i++) {
+      state.particles.push({
+        x: p.x + p.facing * Math.random() * 50,
+        y: p.y + (Math.random()-0.5) * 40,
+        vx: p.facing * 3, vy: (Math.random()-0.5)*2,
+        life: 15, color: p.color, size: 4
+      });
+    }
+  }
+
+  // Wave management
+  if (state.enemies.length === 0 && !state.bossSpawned) {
+    state.waveTimer--;
+    if (state.waveTimer <= 0) {
+      spawnWave();
+      state.waveTimer = 180;
+    }
+  }
+
+  // Enemies
+  state.enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    if (e.attackCooldown > 0) e.attackCooldown--;
+    const dist = Math.hypot(p.x - e.x, p.y - e.y);
+    if (dist > e.radius + p.radius) {
+      const angle = Math.atan2(p.y - e.y, p.x - e.x);
+      e.x += Math.cos(angle) * e.speed;
+      e.y += Math.sin(angle) * e.speed;
+    } else if (e.attackCooldown <= 0) {
+      // Attack player - switch to other character if current dies
+      const target = state.players[state.playerIndex];
+      target.hp -= e.damage;
+      e.attackCooldown = 60;
+      updateHP();
+      if (target.hp <= 0) {
+        target.hp = 0;
+        const other = 1 - state.playerIndex;
+        if (state.players[other].hp > 0) {
+          say(`${target.name} is down! Switching to ${state.players[other].name}!`, 2000);
+          state.playerIndex = other;
+          updatePanels();
+        } else {
+          state.gameOver = true;
+          document.getElementById('game-over').style.display = 'flex';
+        }
+      }
+    }
+    // Boss shoots projectiles
+    if (e.isBoss) {
+      e.shootTimer--;
+      if (e.shootTimer <= 0) {
+        e.shootTimer = 90;
+        for (let i = 0; i < 8; i++) {
+          const angle = (Math.PI * 2 / 8) * i;
+          state.enemyProjectiles.push({
+            x: e.x, y: e.y,
+            vx: Math.cos(angle) * 3, vy: Math.sin(angle) * 3,
+            damage: 10, life: 150, radius: 8
+          });
+        }
+      }
+    }
+  });
+
+  // Remove dead enemies
+  const beforeCount = state.enemies.length;
+  state.enemies = state.enemies.filter(e => e.hp > 0);
+  if (beforeCount > 0 && state.enemies.length === 0 && state.bossSpawned) {
+    state.won = true;
+    document.getElementById('win-screen').style.display = 'flex';
+  }
+
+  // Enemy projectiles
+  state.enemyProjectiles.forEach(pr => {
+    pr.x += pr.vx; pr.y += pr.vy; pr.life--;
+    const dist = Math.hypot(p.x - pr.x, p.y - pr.y);
+    if (dist < p.radius + pr.radius) {
+      p.hp -= pr.damage;
+      pr.life = 0;
+      updateHP();
+      if (p.hp <= 0) {
+        p.hp = 0;
+        const other = 1 - state.playerIndex;
+        if (state.players[other].hp > 0) {
+          state.playerIndex = other;
+          updatePanels();
+          say(`${p.name} is down! ${state.players[other].name} takes over!`, 2000);
+        } else {
+          state.gameOver = true;
+          document.getElementById('game-over').style.display = 'flex';
+        }
+      }
+    }
+  });
+  state.enemyProjectiles = state.enemyProjectiles.filter(pr => pr.life > 0 && pr.x > -20 && pr.x < 820 && pr.y > -20 && pr.y < 620);
+
+  // Particles
+  state.particles.forEach(pt => {
+    pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+  });
+  state.particles = state.particles.filter(pt => pt.life > 0);
+
+  if (state.messageTimer > 0) state.messageTimer--;
+}
+
+function draw() {
+  // Background
+  ctx.fillStyle = '#2d2d44';
+  ctx.fillRect(0, 0, 800, 600);
+  
+  // Grid
+  ctx.strokeStyle = '#3d3d5c';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < 800; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 600); ctx.stroke();
+  }
+  for (let y = 0; y < 600; y += 40) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(800, y); ctx.stroke();
+  }
+
+  // Enemy projectiles
+  state.enemyProjectiles.forEach(pr => {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Particles
+  state.particles.forEach(pt => {
+    ctx.globalAlpha = pt.life / 30;
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
+  // Enemies
+  state.enemies.forEach(e => {
+    if (e.hp <= 0) return;
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(e.x - e.radius*0.3, e.y - e.radius*0.2, e.radius*0.2, 0, Math.PI*2);
+    ctx.arc(e.x + e.radius*0.3, e.y - e.radius*0.2, e.radius*0.2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(e.x - e.radius*0.3, e.y - e.radius*0.2, e.radius*0.1, 0, Math.PI*2);
+    ctx.arc(e.x + e.radius*0.3, e.y - e.radius*0.2, e.radius*0.1, 0, Math.PI*2);
+    ctx.fill();
+    // HP bar
+    const w = e.radius * 2;
+    ctx.fillStyle = '#333';
+    ctx.fillRect(e.x - w/2, e.y - e.radius - 10, w, 5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(e.x - w/2, e.y - e.radius - 10, w * (e.hp / e.maxHp), 5);
+  });
+
+  // Other (inactive) player - show as ghost
+  const inactive = state.players[1 - state.playerIndex];
+  ctx.globalAlpha = 0.3;
+  ctx.fillStyle = inactive.color;
+  ctx.beginPath();
+  ctx.arc(inactive.x, inactive.y, inactive.radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Active player
+  const p = state.players[state.playerIndex];
+  ctx.fillStyle = p.color;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+  ctx.fill();
+  // Bunny ears for Luna, hair for Rowan
+  if (state.playerIndex === 0) {
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.ellipse(p.x - 8, p.y - p.radius - 8, 5, 12, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(p.x + 8, p.y - p.radius - 8, 5, 12, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#5d4037';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - p.radius * 0.5, p.radius * 0.9, Math.PI, 0);
+    ctx.fill();
+  }
+  // Eyes
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(p.x - 7 + p.facing * 3, p.y - 5, 5, 0, Math.PI * 2);
+  ctx.arc(p.x + 7 + p.facing * 3, p.y - 5, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.arc(p.x - 7 + p.facing * 5, p.y - 5, 2.5, 0, Math.PI * 2);
+  ctx.arc(p.x + 7 + p.facing * 5, p.y - 5, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Blush
+  ctx.fillStyle = 'rgba(255,150,150,0.4)';
+  ctx.beginPath();
+  ctx.arc(p.x - 12, p.y + 3, 4, 0, Math.PI * 2);
+  ctx.arc(p.x + 12, p.y + 3, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wave indicator
+  ctx.fillStyle = '#fff';
+  ctx.font = '20px Comic Sans MS';
+  ctx.fillText(`Wave ${state.wave}`, 10, 30);
+}
+
+let frame = 0;
+function loop() {
+  frame++;
+  if (frame % 2 === 0) update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+updatePanels();
+updateHP();
+say('Defeat all waves of Shadow Beasts! Switch characters with Tab/Q!', 4000);
+loop();
+</script>
+</body>
+</html>
